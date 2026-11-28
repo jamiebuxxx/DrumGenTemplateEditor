@@ -1,4 +1,3 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")] // hide console window on Windows in release
 use eframe::egui;
 use drum_gen_template_editor::drumgen::*;
 use egui::*;
@@ -129,7 +128,7 @@ impl eframe::App for DrumgenEditor {
 
             // Set UI selection background fill color 
             ui.visuals_mut().selection.bg_fill = egui::Color32::from_rgba_unmultiplied(115, 193, 173, 100);
-            ui.visuals_mut().selection.stroke = egui::Stroke::new(1.0, egui::Color32::from_black_alpha(200));
+            ui.visuals_mut().selection.stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_black_alpha(200));
             ui.visuals_mut().slider_trailing_fill = true;
 
             // Header
