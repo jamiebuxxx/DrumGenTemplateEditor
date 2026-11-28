@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")] // hide console window on Windows in release
 use eframe::egui;
-use crate::drumgen::*;
+use drum_gen_template_editor::drumgen::*;
 use egui::*;
 use egui::special_emojis::GITHUB;
 use egui::style::HandleShape;
@@ -63,11 +63,45 @@ pub struct DrumgenEditor {
     random_probability: u8,
     dropped_files: Vec<egui::DroppedFile>,
     picked_path: Option<String>,
+    status: String,
 }
 
 impl DrumgenEditor {
     fn get_filename(&self) -> String {
         format!("{}.hex", self.name).to_uppercase()
+    }
+
+    fn open_file(&mut self, path: &std::path::Path) {
+        let path_str = path.display().to_string();
+        match self.template.parse_file(path_str.clone()) {
+            Ok(()) => {
+                self.picked_path = Some(path_str);
+                if let Some(name) = path.file_stem() {
+                    self.name = format!("{}", name.to_string_lossy());
+                }
+                self.status = format!("Loaded {}", path.display());
+            }
+            Err(e) => {
+                log::error!("Failed to open {}: {}", path.display(), e);
+                self.status = format!("Could not open {}: {}", path.display(), e);
+            }
+        }
+    }
+
+    fn save_to(&mut self, path: &std::path::Path) {
+        match self.template.save_file(path.display().to_string()) {
+            Ok(()) => {
+                let file_name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                self.status = match validate_filename(&file_name) {
+                    Ok(_) => format!("Saved {}", path.display()),
+                    Err(e) => format!("Saved, but NGEN may not load it: {}", e),
+                };
+            }
+            Err(e) => {
+                log::error!("Failed to save {}: {}", path.display(), e);
+                self.status = format!("Could not save {}: {}", path.display(), e);
+            }
+        }
     }
 }
 
@@ -84,6 +118,7 @@ impl Default for DrumgenEditor {
             random_probability: 100,
             dropped_files: Vec::new(),
             picked_path: None,
+            status: String::new(),
         }
     }
 }
@@ -106,29 +141,24 @@ impl eframe::App for DrumgenEditor {
                 ui.spacing_mut().button_padding = egui::vec2(10.0, 10.0);
                 if ui.button("Open").clicked() {
                     if let Some(path) = rfd::FileDialog::new().pick_file() {
-                        self.picked_path = Some(path.display().to_string());
-                        self.template.parse_file(path.display().to_string());
-                        if let Some(name) = path.file_stem() {
-                            self.name = format!("{}", name.to_string_lossy());
-                        }
-                        
+                        self.open_file(&path);
                     }
                 }
                 if ui.button("Save").clicked() {
-                    match self.picked_path {
-                        Some(ref path) => {
-                            self.template.save_file(path.to_string());
+                    match self.picked_path.clone() {
+                        Some(path) => {
+                            self.save_to(std::path::Path::new(&path));
                         }
                         None => {
                             if let Some(path) = rfd::FileDialog::new().set_file_name(self.get_filename()).save_file() {
-                                self.template.save_file(path.display().to_string());
+                                self.save_to(&path);
                             }
                         }
                     }
                 }
                 if ui.button("Save As…").clicked() {
                     if let Some(path) = rfd::FileDialog::new().set_file_name(self.get_filename()).save_file() {
-                        self.template.save_file(path.display().to_string());
+                        self.save_to(&path);
                     }
                 }
                 ui.add_space(20.00);
@@ -136,6 +166,8 @@ impl eframe::App for DrumgenEditor {
                     ui.label("Template Name");
                     ui.add_sized(egui::Vec2{x: 100.0, y: 10.0}, egui::TextEdit::singleline(&mut self.name).char_limit(8));                
                 });
+                ui.add_space(20.00);
+                ui.label(&self.status);
             });
 
 

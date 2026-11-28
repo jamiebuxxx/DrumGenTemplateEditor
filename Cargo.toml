@@ -3,6 +3,7 @@ name = "drum_gen_template_editor"
 version = "0.1.1"
 edition = "2021"
 description = "DrumGen Template Editor for NGEN"
+default-run = "drum_gen_template_editor"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [features]
@@ -15,6 +16,16 @@ rfd = "0.14.0"
 cargo-bundle = "0.6.0"
 log = "0.4"
 simplelog = {version = "0.12.1", optional = true}
+
+# The GUI must stay the first [[bin]]: `cargo bundle` (without --bin) bundles
+# the first binary target together with [package.metadata.bundle].
+[[bin]]
+name = "drum_gen_template_editor"
+path = "src/main.rs"
+
+[[bin]]
+name = "hexgen"
+path = "src/bin/hexgen.rs"
 
 [package.metadata.bundle]
 name = "DrumGen Template Editor"

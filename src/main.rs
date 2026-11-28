@@ -1,4 +1,3 @@
-mod drumgen;
 mod gui;
 
 

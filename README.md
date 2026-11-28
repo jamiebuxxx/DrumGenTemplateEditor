@@ -40,6 +40,30 @@ It's also possible to edit multiple steps in the same layer at once by holding d
 
 To use your templates in NGEN, copy the .hex file created to the DRUMGEN folder (/DRUMGEN) on your NGEN SD card.
 
+## Command-line tool (`hexgen`)
+
+`hexgen` creates and inspects templates from plain-text grids, without the GUI:
+
+```sh
+cargo run --bin hexgen -- blank > beat.txt              # empty grid to fill in
+cargo run --bin hexgen -- encode beat.txt RITUAL01.HEX  # grid -> template
+cargo run --bin hexgen -- decode RITUAL01.HEX           # template -> grid
+```
+
+A grid has 12 rows of 32 values (0-10, where 10 = 100% probability; `.` also means 0). The rows go part 1 hard (velocity 127), part 1 medium (100), part 1 soft (60), part 2 hard, and so on through part 4 soft. Text after `#` is a comment. `encode` rejects names that NGEN can't load and won't overwrite an existing file unless you pass `--force`.
+
+## File format
+
+A template is exactly 192 bytes of raw binary with no header or checksum: 4 parts × 3 velocity layers × 16 bytes. Each byte holds two steps; the even step is in the low nibble and the odd step in the high nibble. The byte for a step is at `part * 48 + layer * 16 + step / 2`. See `src/drumgen.rs`.
+
+## Development
+
+```sh
+cargo run --release        # GUI editor
+cargo test                 # format, grid and filename tests
+cargo bundle --release     # macOS .app (requires cargo-bundle)
+```
+
 ---
 
 For more information about NGEN, visit [spektroaudio.com](https://spektroaudio.com).
